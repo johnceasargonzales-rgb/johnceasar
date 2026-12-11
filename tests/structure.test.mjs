@@ -22,7 +22,7 @@ test('content includes each of the three requested destinations', () => {
 
 test('data-saving CSS does not download scenic SVG backgrounds', () => {
   const css = read('app/globals.css');
-  assert.match(css, /html\[data-mode="low"\] \.visual:before\{background-image:none!important\}/);
+  assert.match(css, /html\[data-mode="low"\] \.visual::before\s*\{\s*background-image:\s*none\s*!important\s*\}/);
   assert.ok(!read('public/sw.js').includes("'/scenes/islands.svg',"), 'No scene prefetch in service worker');
 });
 
@@ -51,9 +51,34 @@ test('all three destinations have optimized local visual assets and source state
       assert.equal(magic.toString('ascii', 8, 12), 'WEBP');
     }
   }
-  const css = read('app/globals.css');
-  assert.match(css, /image-set\(url\('\/photos\/hundred-islands-720\.webp'\)/);
-  assert.match(css, /image-set\(url\('\/photos\/cape-bolinao-lighthouse-720\.webp'\)/);
-  assert.match(css, /image-set\(url\('\/photos\/balungao-hot-springs-720\.webp'\)/);
+  const visual = read('components/visual.tsx');
+  for (const slug of ['hundred-islands', 'cape-bolinao-lighthouse', 'balungao-hot-springs']) assert.ok(visual.includes(slug));
+  assert.match(visual, /assetPath\(`\/photos\/\$\{image\}-720\.webp`\)/);
+  assert.match(visual, /assetPath\(`\/photos\/\$\{image\}-1280\.webp`\)/);
+  assert.match(visual, /image-set\(/);
   assert.match(read('app/credits/page.tsx'), /not authentic photographs/);
+});
+
+
+test('complete responsive CSS is present, with no hard-coded deployment path', () => {
+  const css = read('app/globals.css');
+  for (const selector of ['.site-header', '.main-nav', '.home-hero', '.cards-grid', '.place-card', '.detail-body', '.culture-mosaic', '.planner', '.site-footer', '.skip-link', '.data-toggle']) assert.ok(css.includes(selector), `Missing CSS: ${selector}`);
+  assert.match(css, /@media\(max-width:760px\)/);
+  assert.match(css, /@media print/);
+  assert.ok(!css.includes('/johnceasar/'));
+});
+
+test('project deployment is scope-aware and CI verifies the generated site', () => {
+  const workflow = read('.github/workflows/deploy.yml');
+  for (const part of ['npm ci', 'npm test', 'npm run build:pages', 'steps.pages.outputs.base_path', 'path: out', 'include-hidden-files: true']) assert.ok(workflow.includes(part));
+  const manifest = JSON.parse(read('public/manifest.webmanifest'));
+  assert.equal(manifest.start_url, './');
+  assert.equal(manifest.scope, './');
+  assert.equal(manifest.icons[0].src, 'icons/favicon.svg');
+  assert.match(read('components/service-worker.tsx'), /assetPath\('\/sw\.js'\)/);
+  assert.match(read('public/sw.js'), /self.registration.scope/);
+  assert.ok(existsSync(join(root, 'public/.nojekyll')));
+  assert.match(read('components/low-data-toggle.tsx'), /sinta:low-data-changed/);
+  assert.match(read('components/low-data-toggle.tsx'), /dataset\.mode/);
+  assert.match(read('app/layout.tsx'), /dataset\.mode/);
 });

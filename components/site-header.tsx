@@ -14,7 +14,7 @@ const menu = [
 
 export function SiteHeader() {
   const [isOpen, setIsOpen] = useState(false);
-  const pathname = usePathname();
+  const pathname = (usePathname() || '/').replace(/\/+$/, '') || '/';
   useEffect(() => setIsOpen(false), [pathname]);
   return (
     <header className="site-header">

@@ -6,17 +6,7 @@ export type Category =
 
 export type Scene = 'islands' | 'lighthouse' | 'springs';
 
-// GitHub Pages repository path
-const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || '';
-
-// Image path helper
-export function assetPath(path: string): string {
-  if (/^(https?:\/\/|data:|blob:)/i.test(path)) {
-    return path;
-  }
-
-  return `${BASE_PATH}${path.startsWith('/') ? path : `/${path}`}`;
-}
+import { assetPath } from './assetPath';
 
 export type Destination = {
   slug: string;

@@ -27,9 +27,14 @@ export function SaveButton({ slug, label = 'Save for later' }: { slug: string; l
   function toggle() {
     const next = new Set(readSaved());
     if (next.has(slug)) next.delete(slug); else next.add(slug);
-    try { localStorage.setItem(SAVED_KEY, JSON.stringify([...next])); } catch { /* No persistent storage available. */ }
-    setSaved(next.has(slug));
-    window.dispatchEvent(new Event('sinta:saved-changed'));
+    try {
+      localStorage.setItem(SAVED_KEY, JSON.stringify([...next]));
+      setSaved(next.has(slug));
+      window.dispatchEvent(new Event('sinta:saved-changed'));
+    } catch {
+      // Keep the current control usable even if persistent storage is unavailable.
+      setSaved(!saved);
+    }
   }
   return <button className={`button button--soft save-button ${saved ? 'save-button--saved' : ''}`} aria-pressed={saved} type="button" onClick={toggle}>
     <Icon name={saved ? 'check' : 'bookmark'} size={18} /> {saved ? 'Saved to your places' : label}

@@ -9,7 +9,7 @@ A complete, responsive **Node.js + Next.js 15 App Router** educational tourism g
 Requirements: **Node.js 20.9+**, npm, and internet access **the first time** to install Next.js packages. Once installed, destination artwork and fonts do not depend on third-party CDNs.
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
@@ -39,7 +39,7 @@ npm test
 - Real low-data mode toggle: image **background URLs are removed** by CSS, while readable gradients replace artwork. The initial choice is loaded early from localStorage, with `prefers-reduced-data` as a default when supported. No remote fonts or images are needed.
 - Progressive offline fallback service worker in production. Previously visited pages may be available offline; otherwise a custom offline page appears. Scenes are *not precached* so data mode doesn't fetch unused artwork in the background.
 - Keyboard-friendly mobile menu, visible focus outlines, skip-to-content, semantic landmarks and headings, explicit labels, text alternatives for artwork, reduced-motion handling, and accessible form controls.
-- SEO metadata, robots, sitemap, web manifest, custom favicon, Next.js page-level metadata, baseline security headers.
+- SEO metadata, robots, sitemap, web manifest, custom favicon, Next.js page-level metadata, static-host-friendly metadata.
 - Mobile-first resizing, lazy image-free visual assets, and zero external component/UI packages.
 
 ## Source tree
@@ -74,21 +74,33 @@ public/manifest.webmanifest        Web app manifest
 | **Mobile data** | Low-data mode hides scenic SVG downloads; text/core content remains; illustrations are compact SVGs, no streaming video, no webfonts, no trackers. |
 | **Discoverability** | Destination pages, working filtering, culture stories, internal links, SEO sitemap, official source links. |
 | **Privacy** | No accounts, cookies, analytics, or personal-data server collection; settings/plans stored only on the user’s device. |
-| **Security** | No submitted backend data; external links use `noopener noreferrer`; standard secure response headers. |
+| **Security** | No submitted backend data; external links use `noopener noreferrer`; static hosting; response headers are managed by the host. |
 
 ## Updating content
 
-Edit `lib/destinations.ts`. Each entry has a slug, title, location, category, illustration type, highlights, visitor reminders and an official source link. New destinations require adding scenic artwork and associated CSS visual mapping or reusing an existing illustration type.
+Edit `lib/destinations.ts`. Each entry has a slug, title, location, category, illustration type, highlights, visitor reminders and an official source link. New destinations require adding scenic artwork and an image mapping in `components/visual.tsx`, or reusing an existing scene.
 
 **Do not add unverified admission prices, tour availability, weather forecasts, or opening times as fixed facts.** Check government/operator sources before deploying and keep information dated where appropriate.
 
-## Production deployment
+## GitHub Pages deployment (corrected)
 
-1. Run `npm install` and `npm run check`.
-2. Set `NEXT_PUBLIC_SITE_URL` to the deployed HTTPS address (optional in local development; **required for correct production sitemap/canonical metadata**).
-3. Deploy as a standard Next.js Node server (`npm run build && npm run start`) or to a Next.js-compatible host.
-4. Confirm HTTPS service worker behavior, navigations, focus order, and accessibility with browser developer tools.
-5. To disable offline support, remove `<ServiceWorkerRegistration/>` from `app/layout.tsx` and `public/sw.js`.
+The project URL is `https://johnceasargonzales-rgb.github.io/johnceasar/`.
+
+1. Extract the corrected ZIP. Upload the **contents** of the project folder (including `.github/workflows/deploy.yml`, `app`, `components`, `lib`, `public`, `scripts`, `tests`, and both package JSON files) to the root of the `johnceasar` repository on the `main` branch. Replace the old versions and remove the obsolete `app/favicon.ico` (its replacement lives in `public/favicon.ico`). Git or GitHub Desktop is the simplest way to preserve hidden files. Do not upload `node_modules` or `.next`.
+2. In the repository, open **Settings → Pages → Build and deployment → Source → GitHub Actions**. Do not select “Deploy from a branch” for the Next.js source.
+3. Push the changes to `main`. Open **Actions → Deploy Next.js to GitHub Pages**. If needed, select **Run workflow**. The workflow installs the locked dependencies, runs tests, builds a static export under `out`, checks all eight routes and local asset URLs, then publishes only `out` with `.nojekyll`.
+4. Once the workflow completes successfully, open the project URL. If an older site is cached, use a hard refresh (Ctrl+Shift+R) or DevTools → Application → Service Workers → Unregister, then reload.
+
+The workflow obtains the base path and public URL from `actions/configure-pages`, so it works when the repository name or custom domain changes. `next/link` handles internal navigation; `assetPath()` supplies URLs for public assets. Do not add the repository prefix to `Link` destinations a second time.
+
+To build a GitHub Pages-compatible export locally on any OS:
+
+```bash
+npm ci
+npm run build:pages
+```
+
+This command defaults to `/johnceasar` and the project's GitHub Pages URL. Override `NEXT_PUBLIC_BASE_PATH` and `NEXT_PUBLIC_SITE_URL` when targeting another deployment. For local root development or a root static build, use `npm run dev` or `npm run check` instead. `npm run start` uses a dependency-free static file server (Next's `next start` does not support `output: export`). To preview a Pages build, set `NEXT_PUBLIC_BASE_PATH=/johnceasar` in your shell before running `npm run start` (PowerShell: `$env:NEXT_PUBLIC_BASE_PATH='/johnceasar'`).
 
 ## Content sources
 
@@ -96,7 +108,7 @@ See `/credits` page, which links the Provincial Tourism and Cultural Affairs Off
 
 ## Verification note
 
-The source code and static assets are checked with `npm test`. The production build must be run on a machine with npm registry access to install the pinned-compatible packages. A successful runtime or Lighthouse score is not claimed without executing those checks.
+The source code and static assets are checked with `npm test`. The GitHub Actions pipeline performs the production build and validates the exported files before deploying. See `FIX_REPORT.md` for the checks performed in the repair environment and the limitations.
 
 
 ## Destination photo assets (updated)
@@ -109,6 +121,6 @@ The website now displays **six bundled WebP image assets** in `public/photos/`:
 | Cape Bolinao Lighthouse | `cape-bolinao-lighthouse-720.webp` | `cape-bolinao-lighthouse-1280.webp` |
 | Balungao Hot Springs | `balungao-hot-springs-720.webp` | `balungao-hot-springs-1280.webp` |
 
-Images appear on the homepage, Explore cards, destination details, Culture mosaic, and itinerary planner. They are referenced by `image-set()` in `app/globals.css`; browsers select a resolution according to device pixel density. **These are AI-assisted illustrative scenes, not authentic location photos.** The images are self-hosted with the app, so no third-party image server is required. Low-data mode removes all background image requests and displays a lightweight gradient instead. The service worker caches photos only after visitors request them.
+Images appear on the homepage, Explore cards, destination details, Culture mosaic, and itinerary planner. They are referenced by `image-set()` in `components/visual.tsx` and rendered by `app/globals.css`; browsers select a resolution according to device pixel density. **These are AI-assisted illustrative scenes, not authentic location photos.** The images are self-hosted with the app, so no third-party image server is required. Low-data mode removes all background image requests and displays a lightweight gradient instead. The service worker caches photos only after visitors request them.
 
 To replace an asset with an actual photograph, export the licensed/permissioned photo as WebP at the two widths with the same names. Review object positioning (`.visual--...:before`) and change this note and the site credits to include the actual photographer, link, license and modification details. Do not describe an illustrative image as an actual on-site photograph.
